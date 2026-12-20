@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { after, before, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { getAttribution } from '../src/attribution.js';
-import type { Queryable } from '../src/db.js';
+import { queryReadOnly, type Queryable } from '../src/db.js';
 
 let db: PGlite;
 
@@ -77,8 +77,11 @@ test('the result contains counts only, no emails, names or UPI references', asyn
   assert.doesNotMatch(text, /@|fake|UPI/i);
 });
 
-test('a read-only session rejects writes (how the real connection is opened)', async () => {
-  await db.exec('SET default_transaction_read_only = on');
-  await assert.rejects(db.query(`DELETE FROM users`), /read-only/);
-  await db.exec('SET default_transaction_read_only = off');
+test('queries run in a READ ONLY transaction: writes are refused, reads work', async () => {
+  // queryReadOnly is exactly what getDb() wraps around every query on the real server.
+  const conn = db as unknown as Queryable;
+  await assert.rejects(queryReadOnly(conn, 'DELETE FROM users'), /read-only transaction/);
+  await assert.rejects(queryReadOnly(conn, 'DROP TABLE signup_attribution'), /read-only transaction/);
+  const { rows } = await queryReadOnly<{ n: number }>(conn, 'SELECT count(*)::int AS n FROM users');
+  assert.equal(rows[0].n, 7, 'nothing was deleted');
 });

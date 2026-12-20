@@ -35,12 +35,14 @@ Written in simple English, so you can explain any part of it in an interview.
 | `src/googleAds.ts` | The Google Ads client: gets access tokens, sends requests with a timeout, retries at most 3 times, turns errors into readable messages with Google's request ID. `mutate()` refuses to write unless the account is a test account. |
 | `src/dates.ts` | Strict `YYYY-MM-DD` checking before dates go anywhere near a query. |
 | `src/campaigns.ts` | Two GAQL queries (campaign list + metrics) merged so campaigns with no activity still show, with zeros. Converts `cost_micros`. |
-| `src/db.ts` | The PostgreSQL connection, opened in read-only mode. |
+| `src/db.ts` | The PostgreSQL connection. Every query runs in a `READ ONLY` transaction, so the database refuses writes. |
 | `src/attribution.ts` | The one SELECT query: signups and distinct paying users per campaign. |
 | `src/dashboard.ts` | Joins Google data with database data; cost per paying user; "Not from ads". |
 | `scripts/get-refresh-token.ts` | One-time Google sign-in that saves a refresh token into `.env`. |
 | `scripts/check-account.ts` | Prints the account's name, ID and `test_account`. |
 | `scripts/seed-test-campaigns.ts` | Creates 2 PAUSED Search campaigns, each with its own budget. Safe to run twice. |
+| `scripts/create-attribution-table.ts` | The one approved database change: runs `db/001_signup_attribution.sql`, refuses if that file contains anything destructive. |
+| `scripts/check-attribution.ts` | Runs only the dashboard's SELECT on the real database and prints counts. |
 | `test/logic.test.ts` | Pure function tests: cost conversion, dates, cost per payer, merging. |
 | `test/api.test.ts` | Calls the real HTTP routes with Google mocked: errors, headers, the test-account guard. |
 | `test/attribution.test.ts` | Runs the real SQL on PGlite (PostgreSQL in memory) with fake rows. |
@@ -191,7 +193,7 @@ cancelled, and operators like `catchError` transform it. `HttpClient` returns Ob
 7. **What happens when Google fails?** No fake numbers: the API returns 502 with Google's message and request ID, and the page shows it with a Try again button.
 8. **And when the database fails?** Spend still shows, but signups become "-" (unknown), not 0, with a warning.
 9. **Why only retry 429 and 5xx?** Those are temporary. 4xx errors are our mistake and will fail again. Retries are capped at 3 with exponential backoff and jitter to protect the quota.
-10. **How do you make sure you never write to the real database?** Only SELECT queries, and the connection uses `default_transaction_read_only=on`, so PostgreSQL itself rejects writes. A test proves it.
+10. **How do you make sure you never write to the real database?** Only SELECT queries, and each one runs inside `BEGIN TRANSACTION READ ONLY`, so PostgreSQL itself rejects writes. I first tried a connection setting (`default_transaction_read_only=on`), but testing against a local server showed it can be silently ignored, so I switched to the transaction. A test proves writes are refused.
 11. **How do you make sure you never touch a real ad account?** Every write first queries `customer.test_account` and refuses if it isn't true. Campaigns are created PAUSED.
 12. **What is a refresh token vs an access token?** The access token goes on each request and expires in about an hour. The refresh token is long-lived and only used to get new access tokens.
 13. **What is dependency injection in Angular?** Classes ask for what they need with `inject()`, and Angular supplies it. This keeps components simple and lets tests swap in fakes.

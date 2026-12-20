@@ -80,8 +80,16 @@ It has **not** been run on the real database. Run it only after review:
 psql "$DATABASE_URL" -f db/001_signup_attribution.sql
 ```
 
-The dashboard itself only ever reads: its connection is opened with
-`default_transaction_read_only=on`, so PostgreSQL rejects any write.
+The dashboard itself only ever reads: every query runs inside
+`BEGIN TRANSACTION READ ONLY ... COMMIT`, so PostgreSQL rejects any write.
+
+After the password change, run (with approval) the one-time table script, then
+the read-only check:
+
+```bash
+cd server && npm run create-attribution-table
+cd server && npm run check-attribution -- 2026-12-01 2026-12-20
+```
 
 ## Tests
 
