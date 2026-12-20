@@ -8,17 +8,22 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "get-refresh-token": "tsx scripts/get-refresh-token.ts",
-    "check-account": "tsx scripts/check-account.ts"
+    "check-account": "tsx scripts/check-account.ts",
+    "seed-campaigns": "tsx scripts/seed-test-campaigns.ts",
+    "test": "node --import tsx --test test/*.test.ts"
   },
   "license": "ISC",
   "type": "module",
   "dependencies": {
     "dotenv": "^18.0.10",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   },

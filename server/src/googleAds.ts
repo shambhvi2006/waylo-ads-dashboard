@@ -154,25 +154,63 @@ export function resetTokenCache(): void {
   cachedToken = null;
 }
 
-/**
- * Run a GAQL query with googleAds:searchStream and return every row.
- * The response is a JSON array of batches; each batch has `results` and a `requestId`.
- */
-export async function searchStream<Row>(query: string, env: NodeJS.ProcessEnv = process.env): Promise<Row[]> {
+/** POST JSON to `customers/{id}/<path>` with the auth headers. Throws GoogleAdsError on failure. */
+async function adsPost<T>(path: string, body: unknown, env: NodeJS.ProcessEnv): Promise<T> {
   const settings = readSettings(env);
   const token = await getAccessToken(settings);
 
-  const response = await fetchWithRetry(`${API_BASE}/customers/${settings.customerId}/googleAds:searchStream`, {
+  const response = await fetchWithRetry(`${API_BASE}/customers/${settings.customerId}/${path}`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
       'login-customer-id': settings.loginCustomerId,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ query }),
+    body: JSON.stringify(body),
   });
   if (!response.ok) throw await toError(response);
+  return (await response.json()) as T;
+}
 
-  const batches = (await response.json()) as Array<{ results?: Row[]; requestId?: string }>;
+/** The account we query, digits only (used to build resource names like customers/123/campaignBudgets/456). */
+export function customerId(env: NodeJS.ProcessEnv = process.env): string {
+  return readSettings(env).customerId;
+}
+
+/**
+ * Run a GAQL query with googleAds:searchStream and return every row.
+ * The response is a JSON array of batches; each batch has `results` and a `requestId`.
+ */
+export async function searchStream<Row>(query: string, env: NodeJS.ProcessEnv = process.env): Promise<Row[]> {
+  const batches = await adsPost<Array<{ results?: Row[]; requestId?: string }>>(
+    'googleAds:searchStream',
+    { query },
+    env,
+  );
   return batches.flatMap((batch) => batch.results ?? []);
+}
+
+/** Ask Google whether the account is a test account. JSON leaves out `false`, so missing means false. */
+export async function isTestAccount(env: NodeJS.ProcessEnv = process.env): Promise<boolean> {
+  const rows = await searchStream<{ customer?: { testAccount?: boolean } }>(
+    'SELECT customer.test_account FROM customer LIMIT 1',
+    env,
+  );
+  return rows[0]?.customer?.testAccount === true;
+}
+
+/**
+ * Create/update/remove things in Google Ads, e.g. mutate('campaigns', [{ create: {...} }]).
+ * SAFETY: every write first checks the account is a TEST account, and refuses otherwise.
+ */
+export async function mutate(
+  service: 'campaignBudgets' | 'campaigns',
+  operations: unknown[],
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<Array<{ resourceName: string }>> {
+  if (!(await isTestAccount(env))) {
+    throw new Error('Refusing to write: GOOGLE_ADS_CUSTOMER_ID is not a Google Ads test account.');
+  }
+  const body = await adsPost<{ results?: Array<{ resourceName: string }> }>(`${service}:mutate`, { operations }, env);
+  return body.results ?? [];
 }
