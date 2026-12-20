@@ -120,11 +120,11 @@
         <div class="bar-group">
           <span class="bar-name">{{ bar.row.name }}</span>
           <div class="bar-line" [attr.aria-label]="bar.row.name + ' spend'">
-            <span class="bar spend" [style.width.%]="bar.spendPct"></span>
+            <span class="bar-track"><span class="bar spend" [style.width.%]="bar.spendPct"></span></span>
             <span class="bar-value">{{ bar.row.cost | currency: d.currency }}</span>
           </div>
           <div class="bar-line" [attr.aria-label]="bar.row.name + ' paying users'">
-            <span class="bar payers" [style.width.%]="bar.payersPct"></span>
+            <span class="bar-track"><span class="bar payers" [style.width.%]="bar.payersPct"></span></span>
             <span class="bar-value">{{ isKnown(bar.row.payingUsers) ? bar.row.payingUsers : '-' }}</span>
           </div>
         </div>
