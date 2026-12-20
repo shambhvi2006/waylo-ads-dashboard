@@ -1,0 +1,18 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+client_secret*.json
+
+# Dependencies and build output
+node_modules/
+dist/
+.angular/
+coverage/
+
+# OS / editor
+.DS_Store
+.vscode/
+*.log
