@@ -10,7 +10,9 @@
     "get-refresh-token": "tsx scripts/get-refresh-token.ts",
     "check-account": "tsx scripts/check-account.ts",
     "seed-campaigns": "tsx scripts/seed-test-campaigns.ts",
-    "test": "node --import tsx --test test/*.test.ts"
+    "test": "node --import tsx --test test/*.test.ts",
+    "create-attribution-table": "tsx scripts/create-attribution-table.ts",
+    "check-attribution": "tsx scripts/check-attribution.ts"
   },
   "license": "ISC",
   "type": "module",
