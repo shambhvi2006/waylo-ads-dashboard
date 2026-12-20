@@ -1,0 +1,134 @@
+<header class="top">
+  <div>
+    <h1>Waylo Ads Dashboard</h1>
+    <p class="subtitle">Which ad campaign brought paying users, and what did each one cost?</p>
+  </div>
+  @if (data()?.testAccount) {
+    <span class="badge" role="status">Google Ads test account</span>
+  }
+</header>
+
+<form class="filters" [formGroup]="form" (ngSubmit)="load()" aria-label="Date range">
+  <label>
+    From
+    <input type="date" formControlName="from" required />
+  </label>
+  <label>
+    To
+    <input type="date" formControlName="to" required />
+  </label>
+  <button type="submit" [disabled]="form.invalid || loading()">
+    {{ loading() ? 'Loading…' : 'Show' }}
+  </button>
+  @if (form.hasError('fromAfterTo')) {
+    <p class="field-error" role="alert">"From" must be on or before "To".</p>
+  }
+</form>
+
+@if (loading()) {
+  <p class="state" role="status" aria-live="polite">Loading campaigns from Google Ads…</p>
+} @else if (error()) {
+  <div class="state error" role="alert">
+    <strong>Could not load the dashboard.</strong>
+    <p>{{ error() }}</p>
+    <button type="button" (click)="load()">Try again</button>
+  </div>
+} @else if (data(); as d) {
+  @if (d.attributionError) {
+    <div class="state warning" role="alert">
+      <strong>Showing ad spend only.</strong> {{ d.attributionError }}. Signup numbers are shown as "-" (unknown), not 0.
+    </div>
+  }
+
+  <section class="cards" aria-label="Summary">
+    <div class="card">
+      <span class="card-label">Ad spend</span>
+      <span class="card-value">{{ d.totals.spend | currency: d.currency }}</span>
+    </div>
+    <div class="card">
+      <span class="card-label">Signups from ads</span>
+      <span class="card-value">{{ isKnown(d.totals.signups) ? (d.totals.signups | number) : '-' }}</span>
+    </div>
+    <div class="card">
+      <span class="card-label">Paying users from ads</span>
+      <span class="card-value">{{ isKnown(d.totals.payingUsers) ? (d.totals.payingUsers | number) : '-' }}</span>
+    </div>
+    <div class="card">
+      <span class="card-label">Cost per paying user</span>
+      <span class="card-value">{{ isKnown(d.totals.costPerPayingUser) ? (d.totals.costPerPayingUser | currency: d.currency) : '-' }}</span>
+    </div>
+  </section>
+
+  @if (d.rows.length === 0) {
+    <p class="state">
+      No campaigns in this Google Ads account yet. Create the test campaigns with
+      <code>npm run seed-campaigns</code> in the server folder.
+    </p>
+  } @else {
+    <section aria-labelledby="table-title">
+      <h2 id="table-title">Campaigns, {{ d.from }} to {{ d.to }}</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              @for (col of columns; track col.key) {
+                <th scope="col" [class.num]="col.numeric" [attr.aria-sort]="ariaSort(col.key)">
+                  <button type="button" class="sort" (click)="sortBy(col.key)">
+                    {{ col.label }}
+                    <span aria-hidden="true">{{ sortKey() === col.key ? (sortAsc() ? '▲' : '▼') : '' }}</span>
+                  </button>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of sortedRows(); track row.campaignId) {
+              <tr>
+                <td>{{ row.name }} <span class="muted">#{{ row.campaignId }}</span></td>
+                <td>{{ row.status }}</td>
+                <td class="num">{{ row.impressions | number }}</td>
+                <td class="num">{{ row.clicks | number }}</td>
+                <td class="num">{{ isKnown(row.cost) ? (row.cost | currency: d.currency) : '-' }}</td>
+                <td class="num">{{ isKnown(row.signups) ? (row.signups | number) : '-' }}</td>
+                <td class="num">{{ isKnown(row.payingUsers) ? (row.payingUsers | number) : '-' }}</td>
+                <td class="num">{{ isKnown(row.costPerPayingUser) ? (row.costPerPayingUser | currency: d.currency) : '-' }}</td>
+              </tr>
+            }
+          </tbody>
+          @if (d.notFromAds) {
+            <tfoot>
+              <tr>
+                <td>Not from ads</td>
+                <td></td>
+                <td class="num">-</td>
+                <td class="num">-</td>
+                <td class="num">-</td>
+                <td class="num">{{ d.notFromAds.signups | number }}</td>
+                <td class="num">{{ d.notFromAds.payingUsers | number }}</td>
+                <td class="num">-</td>
+              </tr>
+            </tfoot>
+          }
+        </table>
+      </div>
+    </section>
+
+    <section class="chart" aria-labelledby="chart-title">
+      <h2 id="chart-title">Spend and paying users by campaign</h2>
+      <p class="legend"><span class="swatch spend"></span> Spend <span class="swatch payers"></span> Paying users</p>
+      @for (bar of chartRows(); track bar.row.campaignId) {
+        <div class="bar-group">
+          <span class="bar-name">{{ bar.row.name }}</span>
+          <div class="bar-line" [attr.aria-label]="bar.row.name + ' spend'">
+            <span class="bar spend" [style.width.%]="bar.spendPct"></span>
+            <span class="bar-value">{{ bar.row.cost | currency: d.currency }}</span>
+          </div>
+          <div class="bar-line" [attr.aria-label]="bar.row.name + ' paying users'">
+            <span class="bar payers" [style.width.%]="bar.payersPct"></span>
+            <span class="bar-value">{{ isKnown(bar.row.payingUsers) ? bar.row.payingUsers : '-' }}</span>
+          </div>
+        </div>
+      }
+    </section>
+  }
+}

@@ -1,11 +1,10 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
+import { DashboardPage } from './dashboard/dashboard';
 
+// Root component: the app has one page.
 @Component({
-  imports: [],
   selector: 'app-root',
-  styleUrl: './app.css',
-  templateUrl: './app.html',
+  imports: [DashboardPage],
+  template: '<main><app-dashboard /></main>',
 })
-export class App {
-  protected readonly title = signal('web');
-}
+export class App {}
