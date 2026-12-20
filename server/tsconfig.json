@@ -1,4 +1,5 @@
 {
+  // Used by the editor and `npm run typecheck`: checks src AND scripts.
   "compilerOptions": {
     "target": "ES2022",
     "module": "NodeNext",
@@ -6,8 +7,7 @@
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "outDir": "dist",
-    "rootDir": "src"
+    "noEmit": true
   },
-  "include": ["src"]
+  "include": ["src", "scripts"]
 }

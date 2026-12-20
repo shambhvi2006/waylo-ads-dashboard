@@ -1,0 +1,6 @@
+{
+  // Used by `npm run build`: compiles only the server (src) into dist.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": false, "rootDir": "src", "outDir": "dist" },
+  "include": ["src"]
+}

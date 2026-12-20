@@ -6,7 +6,8 @@ import dotenv from 'dotenv';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // server/src (or server/dist) -> repo root
-dotenv.config({ path: path.resolve(here, '../../.env'), quiet: true });
+export const ENV_PATH = path.resolve(here, '../../.env');
+dotenv.config({ path: ENV_PATH, quiet: true });
 
 export const REQUIRED_KEYS = [
   'GOOGLE_CLIENT_ID',

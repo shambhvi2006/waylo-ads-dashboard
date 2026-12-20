@@ -5,8 +5,10 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.js",
-    "build": "tsc",
-    "typecheck": "tsc --noEmit"
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "get-refresh-token": "tsx scripts/get-refresh-token.ts",
+    "check-account": "tsx scripts/check-account.ts"
   },
   "license": "ISC",
   "type": "module",
