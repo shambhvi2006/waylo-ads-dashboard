@@ -25,7 +25,7 @@ EXPLAIN.md  how everything works, in plain English
 ```
 
 The website side (saving which campaign a new user came from) lives in the
-separate `waylo-web` repo, branch `ads-attribution`.
+separate [`waylo-web`](https://github.com/waylo-1/waylo-web) repo ([pull request 3](https://github.com/waylo-1/waylo-web/pull/3)).
 
 ## Setup
 
