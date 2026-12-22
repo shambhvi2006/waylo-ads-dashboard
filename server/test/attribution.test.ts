@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { after, before, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { getAttribution } from '../src/attribution.js';
-import { queryReadOnly, type Queryable } from '../src/db.js';
+import { createPool, queryReadOnly, type Queryable } from '../src/db.js';
 
 let db: PGlite;
 
@@ -84,4 +84,11 @@ test('queries run in a READ ONLY transaction: writes are refused, reads work', a
   await assert.rejects(queryReadOnly(conn, 'DROP TABLE signup_attribution'), /read-only transaction/);
   const { rows } = await queryReadOnly<{ n: number }>(conn, 'SELECT count(*)::int AS n FROM users');
   assert.equal(rows[0].n, 7, 'nothing was deleted');
+});
+
+test('a dropped idle database connection does not crash the server', async () => {
+  const pool = createPool('postgresql://fake:fake@localhost:1/fake'); // never actually connects
+  // Without an 'error' listener, emit('error') throws, which is what killed the server.
+  assert.doesNotThrow(() => pool.emit('error', new Error('read ETIMEDOUT'), {} as never));
+  await pool.end();
 });

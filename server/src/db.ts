@@ -33,23 +33,31 @@ export async function queryReadOnly<Row>(conn: Queryable, sql: string, params?: 
   }
 }
 
+/** Exported so a test can prove a dropped connection does not crash the server. */
+export function createPool(url: string): pg.Pool {
+  const isLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
+  const newPool = new pg.Pool({
+    connectionString: url,
+    // Aurora needs SSL. Like waylo-web, we accept the AWS certificate without checking its chain.
+    ssl: isLocal ? false : { rejectUnauthorized: false },
+    max: 3,
+    connectionTimeoutMillis: 10_000,
+    statement_timeout: 15_000,
+  });
+  // An idle connection can drop (Wi-Fi change, laptop sleep, database restart). The pool
+  // reports that as an 'error' event, and Node exits if nobody listens. The pool already
+  // discards the dead connection and opens a new one next time, so logging is enough.
+  newPool.on('error', (err) => console.error('[db] idle connection dropped:', err.message));
+  return newPool;
+}
+
 let pool: pg.Pool | null = null;
 
 export function getDb(): Queryable {
   const url = process.env.DATABASE_URL;
   if (!url?.trim()) throw new Error('Missing settings in .env: DATABASE_URL');
 
-  if (!pool) {
-    const isLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
-    pool = new pg.Pool({
-      connectionString: url,
-      // Aurora needs SSL. Like waylo-web, we accept the AWS certificate without checking its chain.
-      ssl: isLocal ? false : { rejectUnauthorized: false },
-      max: 3,
-      connectionTimeoutMillis: 10_000,
-      statement_timeout: 15_000,
-    });
-  }
+  pool ??= createPool(url);
   const p = pool;
 
   return {

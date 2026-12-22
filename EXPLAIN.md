@@ -35,7 +35,7 @@ Written in simple English, so you can explain any part of it in an interview.
 | `src/googleAds.ts` | The Google Ads client: gets access tokens, sends requests with a timeout, retries at most 3 times, turns errors into readable messages with Google's request ID. `mutate()` refuses to write unless the account is a test account. |
 | `src/dates.ts` | Strict `YYYY-MM-DD` checking before dates go anywhere near a query. |
 | `src/campaigns.ts` | Two GAQL queries (campaign list + metrics) merged so campaigns with no activity still show, with zeros. Converts `cost_micros`. |
-| `src/db.ts` | The PostgreSQL connection. Every query runs in a `READ ONLY` transaction, so the database refuses writes. |
+| `src/db.ts` | The PostgreSQL connection. Every query runs in a `READ ONLY` transaction, so the database refuses writes. A dropped idle connection is logged instead of crashing the server. |
 | `src/attribution.ts` | The one SELECT query: signups and distinct paying users per campaign. |
 | `src/dashboard.ts` | Joins Google data with database data; cost per paying user; "Not from ads". |
 | `scripts/get-refresh-token.ts` | One-time Google sign-in that saves a refresh token into `.env`. |
